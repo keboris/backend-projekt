@@ -1,0 +1,30 @@
+import type { RequestHandler } from 'express';
+import type { ZodObject } from 'zod/v4';
+import { z } from 'zod/v4';
+
+const validateBodyZod =
+  (zodSchema: ZodObject): RequestHandler =>
+  (req, res, next) => {
+    console.log('🚨 validateBodyZod called');
+    const parsed = zodSchema.safeParse(req.body);
+    //console.log(parsed?.error?.issues);
+
+    if (!parsed.success) {
+      const issues = parsed.error?.issues.map(issue => ({
+        field: issue.path.join(),
+        message: issue.message
+      }));
+
+      return res.status(400).json({
+        message: 'Validation failed',
+        issues
+      });
+    }
+
+    req.body = parsed.data;
+
+    console.log('✅ validateBodyZod', 'Validated data:', parsed.data);
+    next();
+  };
+
+export default validateBodyZod;
